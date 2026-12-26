@@ -1,4 +1,4 @@
-// CF Borrowed-Exit Pack - minimal Worker skeleton
+// CF Borrowed-Exit Pack - minimal Worker skeleton v2
 // Bindings: UUID (required), PROXYIP (landing host fallback).
 // Fixes: WebSocket early data (Sec-WebSocket-Protocol), fragmented first
 // packet, ArrayBuffer/Blob/string messages, and messages arriving while
