@@ -1,4 +1,4 @@
-// CF Borrowed-Exit Pack - minimal Worker skeleton v2
+// CF Borrowed-Exit Pack - minimal Worker skeleton
 // Bindings: UUID (required), PROXYIP (landing host fallback).
 // Fixes: WebSocket early data (Sec-WebSocket-Protocol), fragmented first
 // packet, ArrayBuffer/Blob/string messages, and messages arriving while
@@ -158,39 +158,16 @@ function handleWebSocket(request, uuidBytes, proxyIp) {
   if (early) headers['Sec-WebSocket-Protocol'] = early.token;
   return new Response(null, { status: 101, webSocket: client, headers });
 }
-// Temporary self-test page: UUID from URL fragment (never sent to server).
-// Modes: normal, split, early. Remove after verification.
-const TEST_HTML = '<!doctype html><meta charset=utf-8><title>vless-test</title><body><div id=r>RUNNING</div><script>'
-+ 'var R=document.getElementById("r");window.onerror=function(m){R.textContent="RESULT FAIL script "+m};'
-+ 'var q=new URLSearchParams(location.search);var uuid=location.hash.slice(1);var mode=q.get("mode")||"normal";'
-+ 'var th=q.get("host")||"example.com";var tp=parseInt(q.get("port")||"80");'
-+ 'var hex=uuid.replace(/-/g,"");var ub=[];for(var i=0;i<16;i++)ub.push(parseInt(hex.substr(i*2,2),16));'
-+ 'var hb=[];for(var i=0;i<th.length;i++)hb.push(th.charCodeAt(i));'
-+ 'var req="GET / HTTP/1.0\\r\\nHost: "+th+"\\r\\nConnection: close\\r\\n\\r\\n";var rb=[];for(var i=0;i<req.length;i++)rb.push(req.charCodeAt(i));'
-+ 'var pkt=new Uint8Array([0].concat(ub,[0,1,tp>>8,tp&255,2,hb.length],hb,rb));'
-+ 'function b64u(b){var s="";b.forEach(function(x){s+=String.fromCharCode(x)});return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}'
-+ 'var url="wss://"+location.host+"/";var ws=(mode==="early")?new WebSocket(url,[b64u(pkt)]):new WebSocket(url);'
-+ 'ws.binaryType="arraybuffer";var got="";var first=null;'
-+ 'ws.onopen=function(){R.textContent="OPEN mode="+mode+" target="+th+":"+tp;if(mode==="normal")ws.send(pkt);if(mode==="split"){ws.send(pkt.slice(0,10));setTimeout(function(){ws.send(pkt.slice(10))},300)}};'
-+ 'ws.onmessage=function(e){var b=new Uint8Array(e.data);if(first===null)first=Array.from(b.slice(0,2)).join(",");got+=new TextDecoder().decode(b);'
-+ 'if(got.indexOf("HTTP/")>=0)R.textContent="RESULT PASS mode="+mode+" first="+first+" "+got.slice(got.indexOf("HTTP/"),got.indexOf("HTTP/")+40);else R.textContent="MSG mode="+mode+" first="+first+" len="+got.length};'
-+ 'ws.onclose=function(e){if(R.textContent.indexOf("PASS")<0)R.textContent="RESULT FAIL mode="+mode+" close="+e.code+" "+e.reason+" gotlen="+got.length+" first="+first};'
-+ 'ws.onerror=function(){if(R.textContent.indexOf("PASS")<0)R.textContent="RESULT FAIL mode="+mode+" onerror gotlen="+got.length};'
-+ 'setTimeout(function(){if(R.textContent.indexOf("RESULT")<0)R.textContent="RESULT FAIL mode="+mode+" timeout state="+R.textContent+" gotlen="+got.length},15000);'
-+ '<\\/script>';
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
     const uuid = normalizeUuid(env.UUID || env.uuid);
     const uuidBytes = uuidToBytes(uuid);
     const proxyIp = String(env.PROXYIP || env.proxyip || '').trim();
-    if (url.pathname === '/__vless_test') {
-      return new Response(TEST_HTML, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
-    }
     const upgrade = (request.headers.get('upgrade') || '').toLowerCase();
     if (!upgrade.includes('websocket')) {
       return new Response('<!doctype html><meta charset=utf-8><title>Home</title><h1>Home</h1><p>Welcome.</p>', { headers: { 'content-type': 'text/html;charset=utf-8' } });
     }
+    // Any path accepted (/, /?ed=2048, ...); UUID checked in VLESS header.
     if (!uuidBytes || uuid === PLACEHOLDER_UUID) {
       return new Response('server not configured', { status: 500 });
     }
