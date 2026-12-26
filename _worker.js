@@ -1,5 +1,5 @@
 // CF Borrowed-Exit Pack - minimal Worker skeleton
-// Bindings: UUID (required), PROXYIP (landing host fallback).
+// Bindings: UUID (required), PROXYIP (forced landing host; no direct fallback).
 // Fixes: WebSocket early data (Sec-WebSocket-Protocol), fragmented first
 // packet, ArrayBuffer/Blob/string messages, and messages arriving while
 // the outbound TCP stream is still connecting (previously dropped).
@@ -93,7 +93,7 @@ async function toBytes(data) {
 }
 async function openStream(host, port, proxyIp) {
   try {
-    const tcp = connect({ hostname: host, port });
+    const tcp = connect({ hostname: proxyIp || host, port }); // forced PROXYIP: never direct when PROXYIP is set
     await tcp.opened;
     return tcp;
   } catch (err) {
